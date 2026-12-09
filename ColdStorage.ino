@@ -27,6 +27,13 @@ OneWire oneWire(ONE_WIRE_BUS);
 DallasTemperature sensors(&oneWire);
 
 // ==========================================
+//              LEDs
+// ==========================================
+
+#define GREEN_LED 18
+#define RED_LED 19
+
+// ==========================================
 //                 VARIABLES
 // ==========================================
 
@@ -95,6 +102,13 @@ bool connectWiFi() {
 void setup() {
 
   Serial.begin(115200);
+
+  pinMode(GREEN_LED, OUTPUT);
+  pinMode(RED_LED, OUTPUT);
+  digitalWrite(GREEN_LED, OUTPUT);
+  digitalWrite(RED_LED, OUTPUT);
+
+  
 
   Serial.println();
   Serial.println("================================");
@@ -171,6 +185,8 @@ void readTemperature() {
     sensorOK = false;
 
     Serial.println("DS18B20 SENSOR ERROR!");
+    digitalWrite(GREEN_LED, LOW);
+    digitalWrite(RED_LED, LOW);
 
     if (previousSensorOK) {
 
@@ -190,6 +206,15 @@ void readTemperature() {
     temperature = temp;
 
     sensorOK = true;
+    //LED temp
+    if (temperature<29.0){
+      digitalWrite(GREEN_LED, HIGH);
+      digitalWrite(RED_LED, LOW);
+    }
+    else{
+      digitalWrite(GREEN_LED, LOW);
+      digitalWrite(RED_LED, HIGH);
+    }
 
     Serial.print("Temperature: ");
     Serial.print(temperature);
