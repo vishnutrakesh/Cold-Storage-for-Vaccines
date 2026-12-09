@@ -5,6 +5,8 @@
 #include <UniversalTelegramBot.h>
 #include <OneWire.h>
 #include <DallasTemperature.h>
+#include <Wire.h>
+#include <LiquidCrystal_I2C.h>
 
 // ==========================================
 //              WIFI CREDENTIALS
@@ -32,6 +34,24 @@ DallasTemperature sensors(&oneWire);
 
 #define GREEN_LED 18
 #define RED_LED 19
+
+// ==========================================
+//                    LCD
+// ==========================================
+
+#define LCD_SDA 21
+#define LCD_SCL 22
+
+LiquidCrystal_I2C lcd(0x3F, 16, 2);
+
+// ==========================================
+//           TEMPERATURE RANGE
+// ==========================================
+
+// CHANGE THESE TWO VALUES AS REQUIRED
+
+float MIN_TEMP = 2.0;
+float MAX_TEMP = 27.0;
 
 // ==========================================
 //                 VARIABLES
@@ -96,12 +116,70 @@ bool connectWiFi() {
 }
 
 // ==========================================
+//              UPDATE LCD
+// ==========================================
+
+void updateLCD() {
+
+  String line1;
+  String line2;
+
+  if (sensorOK) {
+
+    line1 = "Temp: " + String(temperature, 2) + " C";
+
+    if (temperature >= MIN_TEMP &&
+        temperature <= MAX_TEMP) {
+
+      line2 = "IN RANGE";
+
+    }
+    else {
+
+      line2 = "OUT OF RANGE";
+
+    }
+
+  }
+
+  else {
+
+    line1 = "Sensor Error!";
+    line2 = "Check DS18B20";
+
+  }
+
+  // Pad both lines to prevent leftover characters
+  while (line1.length() < 16) line1 += " ";
+  while (line2.length() < 16) line2 += " ";
+
+  lcd.setCursor(0, 0);
+  lcd.print(line1.substring(0, 16));
+
+  lcd.setCursor(0, 1);
+  lcd.print(line2.substring(0, 16));
+
+}
+
+// ==========================================
 //                  SETUP
 // ==========================================
 
 void setup() {
 
   Serial.begin(115200);
+  Serial.begin(115200);
+  // Initialize LCD
+  Wire.begin(LCD_SDA, LCD_SCL);
+
+  lcd.init();
+  lcd.backlight();
+
+  lcd.setCursor(0, 0);
+  lcd.print("Vaccine Storage");
+
+  lcd.setCursor(0, 1);
+  lcd.print("Initializing...");
 
   pinMode(GREEN_LED, OUTPUT);
   pinMode(RED_LED, OUTPUT);
@@ -185,8 +263,11 @@ void readTemperature() {
     sensorOK = false;
 
     Serial.println("DS18B20 SENSOR ERROR!");
+
     digitalWrite(GREEN_LED, LOW);
     digitalWrite(RED_LED, LOW);
+
+    updateLCD();
 
     if (previousSensorOK) {
 
@@ -206,15 +287,25 @@ void readTemperature() {
     temperature = temp;
 
     sensorOK = true;
-    //LED temp
-    if (temperature<29.0){
+
+    // Check temperature range
+    if (temperature >= MIN_TEMP &&
+        temperature <= MAX_TEMP) {
+
       digitalWrite(GREEN_LED, HIGH);
       digitalWrite(RED_LED, LOW);
+
     }
-    else{
+
+    else {
+
       digitalWrite(GREEN_LED, LOW);
       digitalWrite(RED_LED, HIGH);
+
     }
+
+    // Update LCD
+    updateLCD();
 
     Serial.print("Temperature: ");
     Serial.print(temperature);
